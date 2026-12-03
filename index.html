@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A반 vs B반 영어 성적 분포 비교</title>
+  <style>
+    /* 전체 화면 기본 스타일 */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Pretendard", "Malgun Gothic", sans-serif;
+      background-color: #f4f6f9;
+      color: #222;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.7rem;
+      color: #1a202c;
+    }
+    .subtitle {
+      color: #555;
+      margin-bottom: 24px;
+      font-size: 0.95rem;
+    }
+
+    /* 입력 영역 스타일 */
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 700px) {
+      .input-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .input-box {
+      background: #f8fafc;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+    .input-box label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .label-a { color: #2563eb; }
+    .label-b { color: #e11d48; }
+
+    .input-box input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    .input-box input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* 버튼 및 오류 메시지 */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-analyze {
+      background-color: #2563eb;
+      color: white;
+    }
+    .btn-analyze:hover {
+      background-color: #1d4ed8;
+    }
+    .btn-reset {
+      background-color: #e2e8f0;
+      color: #334155;
+    }
+    .btn-reset:hover {
+      background-color: #cbd5e1;
+    }
+
+    /* alert 대신 화면에 띄우는 오류 메시지 상자 */
+    .error-box {
+      display: none;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    /* 섹션 공통 */
+    .section {
+      margin-top: 32px;
+    }
+    .section h2 {
+      font-size: 1.25rem;
+      border-left: 4px solid #2563eb;
+      padding-left: 10px;
+      margin-bottom: 14px;
+    }
+
+    /* 통계 요약 표 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 10px 8px;
+    }
+    th {
+      background-color: #f1f5f9;
+      font-weight: 700;
+    }
+    .col-a {
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+    .col-b {
+      color: #be123c;
+      font-weight: 600;
+    }
+
+    /* 그래프 영역 */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 820px) {
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .chart-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      background: #fff;
+    }
+    .chart-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 1.05rem;
+      text-align: center;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .outlier-info {
+      margin-top: 10px;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #475569;
+    }
+
+    /* 자동 해석 상자 */
+    .interpretation-box {
+      background-color: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 20px;
+      color: #1e3a8a;
+    }
+    .interpretation-box p {
+      margin: 6px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 평균이 같아도 분포가 다른 두 반의 영어 성적 비교</h1>
+    <p class="subtitle">
+      점수를 쉼표(,)로 구분해 입력한 뒤 <strong>[분석하기]</strong> 버튼을 눌러보세요. (0~100점 사이 숫자)
+    </p>
+
+    <!-- 데이터 입력 영역 -->
+    <div class="input-grid">
+      <div class="input-box">
+        <label for="inputA" class="label-a">A반 영어 성적</label>
+        <input type="text" id="inputA" value="60, 50, 40, 50, 70, 30, 50, 50, 60, 40" />
+      </div>
+      <div class="input-box">
+        <label for="inputB" class="label-b">B반 영어 성적</label>
+        <input type="text" id="inputB" value="40, 30, 30, 50, 30, 30, 40, 50, 100, 100" />
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-analyze" onclick="runAnalysis()">분석하기</button>
+      <button class="btn-reset" onclick="resetDefault()">기본값으로 되돌리기</button>
+    </div>
+
+    <!-- 오류 메시지 출력 영역 -->
+    <div id="errorBox" class="error-box"></div>
+
+    <!-- 결과 영역 -->
+    <div id="resultArea">
+      <!-- ① 통계량 및 5수 요약 표 -->
+      <div class="section">
+        <h2>1. 기초 통계량 및 5수 요약 비교</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>구분</th>
+              <th>학생 수</th>
+              <th>평균</th>
+              <th>중앙값</th>
+              <th>최빈값</th>
+              <th>표준편차 (n-1)</th>
+              <th>최솟값</th>
+              <th>1사분위(Q1)</th>
+              <th>중앙값(Q2)</th>
+              <th>3사분위(Q3)</th>
+              <th>최댓값</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ② 히스토그램 & 상자그림 -->
+      <div class="section">
+        <h2>2. 분포 시각화 (히스토그램 & 상자그림)</h2>
+        <div class="chart-grid">
+          <div class="chart-card">
+            <h3>히스토그램 (10점 구간 비교)</h3>
+            <svg id="histogramSvg" viewBox="0 0 460 300"></svg>
+          </div>
+          <div class="chart-card">
+            <h3>상자그림 (Boxplot) 및 이상치</h3>
+            <svg id="boxplotSvg" viewBox="0 0 460 300"></svg>
+            <div id="outlierText" class="outlier-info"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ 자동 해석 문장 -->
+      <div class="section">
+        <h2>3. 데이터 자동 해석</h2>
+        <div id="interpretationBox" class="interpretation-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 입력값 파싱 및 유효성 검사 함수
+    // ==========================================
+    function parseScores(rawText, className) {
+      const trimmed = rawText.trim();
+      if (!trimmed) {
+        throw new Error(`${className}의 점수를 입력해 주세요.`);
+      }
+
+      // 쉼표로 나눈 뒤 공백 제거
+      const parts = trimmed.split(",").map(item => item.trim());
+
+      // 빈 항목(예: "50, , 60") 체크
+      if (parts.some(item => item === "")) {
+        throw new Error(`${className} 입력에 빈 값이 있습니다. 쉼표(,) 사이 숫자를 확인해 주세요.`);
+      }
+
+      const numbers = parts.map(item => Number(item));
+
+      // 숫자가 아닌 값이나 0~100 범위를 벗어난 값 체크
+      for (const num of numbers) {
+        if (Number.isNaN(num)) {
+          throw new Error(`${className}에 숫자가 아닌 값이 포함되어 있습니다.`);
+        }
+        if (num < 0 || num > 100) {
+          throw new Error(`${className}의 점수는 0점 이상 100점 이하여야 합니다. (입력값: ${num})`);
+        }
+      }
+
+      // 표본 표준편차(n-1) 계산을 위해 최소 2개 이상 필요
+      if (numbers.length < 2) {
+        throw new Error(`${className}의 표준편차 계산을 위해 최소 2개 이상의 점수를 입력해 주세요.`);
+      }
+
+      return numbers;
+    }
+
+    // ==========================================
+    // 2. 통계량 계산 함수들
+    // ==========================================
+
+    // 평균 계산
+    function calcMean(arr) {
+      const sum = arr.reduce((acc, val) => acc + val, 0);
+      return sum / arr.length;
+    }
+
+    // 선형 보간법을 이용한 분위수 계산 (p: 0 ~ 1 사이 비율, 예: Q1=0.25)
+    function calcQuantileLinear(sortedArr, p) {
+      const n = sortedArr.length;
+      const pos = (n - 1) * p; // 0부터 시작하는 인덱스 위치
+      const lowerIndex = Math.floor(pos);
+      const upperIndex = Math.ceil(pos);
+      const weight = pos - lowerIndex;
+
+      if (lowerIndex === upperIndex) {
+        return sortedArr[lowerIndex];
+      }
+      // 두 인접한 값 사이를 비율(weight)만큼 선형 보간
+      return sortedArr[lowerIndex] * (1 - weight) + sortedArr[upperIndex] * weight;
+    }
+
+    // 최빈값 계산 (가장 자주 등장한 점수, 여러 개면 모두 반환)
+    function calcModes(arr) {
+      const freqMap = new Map();
+      let maxFreq = 0;
+
+      for (const score of arr) {
+        const count = (freqMap.get(score) || 0) + 1;
+        freqMap.set(score, count);
+        if (count > maxFreq) {
+          maxFreq = count;
+        }
+      }
+
+      // 모든 점수가 1번씩만 나왔다면 최빈값이 없음을 표시
+      if (maxFreq === 1 && arr.length > 1) {
+        return "없음";
+      }
+
+      const modes = [];
+      for (const [score, count] of freqMap.entries()) {
+        if (count === maxFreq) {
+          modes.push(score);
+        }
+      }
+      modes.sort((a, b) => a - b);
+      return `${modes.join(", ")}점 (${maxFreq}명)`;
+    }
+
+    // 표본 표준편차 계산 (분모: n - 1)
+    function calcSampleStdDev(arr, mean) {
+      const squaredDiffSum = arr.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0);
+      return Math.sqrt(squaredDiffSum / (arr.length - 1));
+    }
+
+    // 한 반의 전체 요약 통계 및 이상치 계산
+    function analyzeClass(scores) {
+      const sorted = [...scores].sort((a, b) => a - b);
+      const mean = calcMean(sorted);
+      const stdDev = calcSampleStdDev(sorted, mean);
+      const min = sorted[0];
+      const q1 = calcQuantileLinear(sorted, 0.25);
+      const median = calcQuantileLinear(sorted, 0.5);
+      const q3 = calcQuantileLinear(sorted, 0.75);
+      const max = sorted[sorted.length - 1];
+      const modes = calcModes(sorted);
+
+      // IQR(사분위범위) 기반 이상치 판별 (1.5 * IQR 규칙)
+      const iqr = q3 - q1;
+      const lowerFence = q1 - 1.5 * iqr;
+      const upperFence = q3 + 1.5 * iqr;
+
+      const outliers = sorted.filter(v => v < lowerFence || v > upperFence);
+      const normalValues = sorted.filter(v => v >= lowerFence && v <= upperFence);
+
+      // 수염(Whisker)의 양 끝값: 이상치를 제외한 정상 범위 내 최소/최대값
+      const whiskerLow = normalValues.length > 0 ? normalValues[0] : min;
+      const whiskerHigh = normalValues.length > 0 ? normalValues[normalValues.length - 1] : max;
+
+      return {
+        count: sorted.length,
+        raw: scores,
+        sorted,
+        mean,
+        median,
+        modes,
+        stdDev,
+        min,
+        q1,
+        q3,
+        max,
+        iqr,
+        whiskerLow,
+        whiskerHigh,
+        outliers
+      };
+    }
+
+    // ==========================================
+    // 3. 요약 표 렌더링 함수
+    // ==========================================
+    function renderSummaryTable(statA, statB) {
+      const tbody = document.getElementById("summaryTableBody");
+      const rows = [
+        { name: "A반", cls: "col-a", data: statA },
+        { name: "B반", cls: "col-b", data: statB }
+      ];
+
+      tbody.innerHTML = rows.map(row => `
+        <tr>
+          <td class="${row.cls}">${row.name}</td>
+          <td>${row.data.count}명</td>
+          <td>${row.data.mean.toFixed(1)}점</td>
+          <td>${row.data.median.toFixed(1)}점</td>
+          <td>${row.data.modes}</td>
+          <td>${row.data.stdDev.toFixed(2)}</td>
+          <td>${row.data.min}점</td>
+          <td>${row.data.q1.toFixed(1)}점</td>
+          <td>${row.data.median.toFixed(1)}점</td>
+          <td>${row.data.q3.toFixed(1)}점</td>
+          <td>${row.data.max}점</td>
+        </tr>
+      `).join("");
+    }
+
+    // ==========================================
+    // 4. SVG 히스토그램 그리기 함수 (10점 구간)
+    // ==========================================
+    function renderHistogramSVG(scoresA, scoresB) {
+      const svg = document.getElementById("histogramSvg");
+
+      // 10점 단위 10개 구간 생성: [0~10), [10~20), ..., [90~100]
+      const binsA = new Array(10).fill(0);
+      const binsB = new Array(10).fill(0);
+
+      scoresA.forEach(s => {
+        const idx = s === 100 ? 9 : Math.floor(s / 10);
+        binsA[idx]++;
+      });
+      scoresB.forEach(s => {
+        const idx = s === 100 ? 9 : Math.floor(s / 10);
+        binsB[idx]++;
+      });
+
+      const maxFreq = Math.max(...binsA, ...binsB, 1);
+
+      // SVG 여백 및 크기 설정
+      const padLeft = 45, padRight = 20, padTop = 35, padBottom = 50;
+      const chartW = 460 - padLeft - padRight;
+      const chartH = 300 - padTop - padBottom;
+
+      let svgContent = "";
+
+      // 범례 (상단 우측)
+      svgContent += `
+        <rect x="290" y="10" width="12" height="12" fill="#3b82f6" rx="2" />
+        <text x="307" y="20" font-size="12" fill="#333">A반</text>
+        <rect x="350" y="10" width="12" height="12" fill="#f43f5e" rx="2" />
+        <text x="367" y="20" font-size="12" fill="#333">B반</text>
+      `;
+
+      // Y축 눈금 및 가로 보조선
+      for (let i = 0; i <= maxFreq; i++) {
+        const y = padTop + chartH - (i / maxFreq) * chartH;
+        svgContent += `
+          <line x1="${padLeft}" y1="${y}" x2="${padLeft + chartW}" y2="${y}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${padLeft - 8}" y="${y + 4}" font-size="11" text-anchor="end" fill="#64748b">${i}</text>
+        `;
+      }
+
+      // X축 & Y축 기본선
+      svgContent += `
+        <line x1="${padLeft}" y1="${padTop}" x2="${padLeft}" y2="${padTop + chartH}" stroke="#64748b" stroke-width="1.5" />
+        <line x1="${padLeft}" y1="${padTop + chartH}" x2="${padLeft + chartW}" y2="${padTop + chartH}" stroke="#64748b" stroke-width="1.5" />
+      `;
+
+      // 10개 구간별 막대 그리기 (A반, B반 나란히 배치)
+      const groupW = chartW / 10;
+      const barW = groupW * 0.36;
+
+      for (let i = 0; i < 10; i++) {
+        const groupX = padLeft + i * groupW;
+
+        // A반 막대
+        const hA = (binsA[i] / maxFreq) * chartH;
+        const yA = padTop + chartH - hA;
+        svgContent += `
+          <rect x="${groupX + groupW * 0.12}" y="${yA}" width="${barW}" height="${hA}" fill="#3b82f6" opacity="0.88" />
+        `;
+        if (binsA[i] > 0) {
+          svgContent += `<text x="${groupX + groupW * 0.12 + barW / 2}" y="${yA - 4}" font-size="10" text-anchor="middle" fill="#1d4ed8">${binsA[i]}</text>`;
+        }
+
+        // B반 막대
+        const hB = (binsB[i] / maxFreq) * chartH;
+        const yB = padTop + chartH - hB;
+        svgContent += `
+          <rect x="${groupX + groupW * 0.52}" y="${yB}" width="${barW}" height="${hB}" fill="#f43f5e" opacity="0.88" />
+        `;
+        if (binsB[i] > 0) {
+          svgContent += `<text x="${groupX + groupW * 0.52 + barW / 2}" y="${yB - 4}" font-size="10" text-anchor="middle" fill="#be123c">${binsB[i]}</text>`;
+        }
+
+        // X축 구간 라벨
+        const label = i === 9 ? "90~100" : `${i * 10}~`;
+        svgContent += `
+          <text x="${groupX + groupW / 2}" y="${padTop + chartH + 18}" font-size="10" text-anchor="middle" fill="#475569">${label}</text>
+        `;
+      }
+
+      // 축 제목
+      svgContent += `
+        <text x="${padLeft + chartW / 2}" y="290" font-size="12" text-anchor="middle" fill="#334155">점수 구간 (10점 단위)</text>
+        <text x="14" y="${padTop + chartH / 2}" font-size="12" text-anchor="middle" fill="#334155" transform="rotate(-90, 14, ${padTop + chartH / 2})">학생 수(명)</text>
+      `;
+
+      svg.innerHTML = svgContent;
+    }
+
+    // ==========================================
+    // 5. SVG 상자그림(Boxplot) 및 이상치 그리기 함수
+    // ==========================================
+    function renderBoxplotSVG(statA, statB) {
+      const svg = document.getElementById("boxplotSvg");
+
+      const padLeft = 55, padRight = 30, padTop = 35, padBottom = 50;
+      const chartW = 460 - padLeft - padRight;
+      const chartH = 300 - padTop - padBottom;
+
+      // 점수를 X좌표로 변환하는 보조 함수 (0점 ~ 100점 스케일)
+      const scoreToX = (score) => padLeft + (score / 100) * chartW;
+
+      let svgContent = "";
+
+      // 범례 (이상치 점 설명)
+      svgContent += `
+        <circle cx="290" cy="16" r="5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" />
+        <text x="302" y="20" font-size="12" fill="#333">이상치 (1.5×IQR 밖)</text>
+      `;
+
+      // 세로 눈금선 (0, 20, 40, 60, 80, 100점)
+      for (let s = 0; s <= 100; s += 20) {
+        const x = scoreToX(s);
+        svgContent += `
+          <line x1="${x}" y1="${padTop}" x2="${x}" y2="${padTop + chartH}" stroke="#e2e8f0" stroke-width="1" />
+          <text x="${x}" y="${padTop + chartH + 20}" font-size="11" text-anchor="middle" fill="#475569">${s}</text>
+        `;
+      }
+
+      // X축 기준선
+      svgContent += `
+        <line x1="${padLeft}" y1="${padTop + chartH}" x2="${padLeft + chartW}" y2="${padTop + chartH}" stroke="#64748b" stroke-width="1.5" />
+        <text x="${padLeft + chartW / 2}" y="290" font-size="12" text-anchor="middle" fill="#334155">영어 점수 (점)</text>
+      `;
+
+      // 각 반의 상자그림을 그리는 내부 함수
+      const drawSingleBox = (stat, centerY, label, strokeColor, fillColor) => {
+        const xLow = scoreToX(stat.whiskerLow);
+        const xQ1 = scoreToX(stat.q1);
+        const xMed = scoreToX(stat.median);
+        const xQ3 = scoreToX(stat.q3);
+        const xHigh = scoreToX(stat.whiskerHigh);
+        const boxHeight = 42;
+
+        let part = "";
+        // 반 이름 라벨
+        part += `<text x="${padLeft - 12}" y="${centerY + 5}" font-size="13" font-weight="bold" text-anchor="end" fill="${strokeColor}">${label}</text>`;
+
+        // 수염 가로선 (최소정상값 ~ 최대정상값)
+        part += `<line x1="${xLow}" y1="${centerY}" x2="${xHigh}" y2="${centerY}" stroke="${strokeColor}" stroke-width="2" />`;
+
+        // 왼쪽·오른쪽 수염 끝 세로선
+        part += `<line x1="${xLow}" y1="${centerY - 12}" x2="${xLow}" y2="${centerY + 12}" stroke="${strokeColor}" stroke-width="2" />`;
+        part += `<line x1="${xHigh}" y1="${centerY - 12}" x2="${xHigh}" y2="${centerY + 12}" stroke="${strokeColor}" stroke-width="2" />`;
+
+        // Q1 ~ Q3 사분위 상자
+        const boxW = Math.max(xQ3 - xQ1, 2); // Q1과 Q3가 같아도 최소 2px로 표시
+        part += `<rect x="${xQ1}" y="${centerY - boxHeight / 2}" width="${boxW}" height="${boxHeight}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="2" rx="3" />`;
+
+        // 중앙값(Q2) 굵은 선
+        part += `<line x1="${xMed}" y1="${centerY - boxHeight / 2}" x2="${xMed}" y2="${centerY + boxHeight / 2}" stroke="${strokeColor}" stroke-width="3.5" />`;
+
+        // 이상치 점(원) 따로 표시 (같은 점수가 여러 개면 살짝 위아래로 어긋나게 표시해 겹침 방지)
+        stat.outliers.forEach((outVal, idx) => {
+          const ox = scoreToX(outVal);
+          const offsetY = (idx % 2 === 0 ? -1 : 1) * (idx === 0 ? 0 : 7);
+          part += `
+            <circle cx="${ox}" cy="${centerY + offsetY}" r="5.5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" />
+            <text x="${ox}" y="${centerY - 14}" font-size="10" font-weight="bold" text-anchor="middle" fill="#b45309">${outVal}</text>
+          `;
+        });
+
+        return part;
+      };
+
+      // A반 상자그림 (위쪽) & B반 상자그림 (아래쪽)
+      svgContent += drawSingleBox(statA, padTop + chartH * 0.3, "A반", "#2563eb", "#dbeafe");
+      svgContent += drawSingleBox(statB, padTop + chartH * 0.72, "B반", "#e11d48", "#ffe4e6");
+
+      svg.innerHTML = svgContent;
+
+      // 상자그림 아래 이상치 텍스트 안내
+      const outlierText = document.getElementById("outlierText");
+      const textA = statA.outliers.length > 0 ? `${statA.outliers.join(", ")}점` : "없음";
+      const textB = statB.outliers.length > 0 ? `${statB.outliers.join(", ")}점` : "없음";
+      outlierText.innerHTML = `
+        <strong>📌 판별된 이상치 (1.5 × IQR 기준):</strong>
+        A반: <strong>${textA}</strong> / B반: <strong>${textB}</strong>
+      `;
+    }
+
+    // ==========================================
+    // 6. 자동 해석 문장(3~4줄) 생성 함수
+    // ==========================================
+    function renderInterpretation(statA, statB) {
+      const box = document.getElementById("interpretationBox");
+
+      // 1) 평균 비교 문장
+      const meanDiff = Math.abs(statA.mean - statB.mean);
+      let line1 = "";
+      if (meanDiff < 0.05) {
+        line1 = `1️⃣ <strong>평균 비교:</strong> 두 반의 평균 점수는 모두 <strong>${statA.mean.toFixed(1)}점</strong>으로 동일합니다.`;
+      } else {
+        const higher = statA.mean > statB.mean ? "A반" : "B반";
+        line1 = `1️⃣ <strong>평균 비교:</strong> A반의 평균은 <strong>${statA.mean.toFixed(1)}점</strong>, B반은 <strong>${statB.mean.toFixed(1)}점</strong>으로 ${higher}이 ${meanDiff.toFixed(1)}점 더 높습니다.`;
+      }
+
+      // 2) 산포도(표준편차) 비교 문장
+      const moreSpread = statB.stdDev > statA.stdDev ? "B반" : "A반";
+      const lessSpread = statB.stdDev > statA.stdDev ? "A반" : "B반";
+      const line2 = `2️⃣ <strong>성적 고른 정도:</strong> 표준편차는 A반 <strong>${statA.stdDev.toFixed(2)}</strong>, B반 <strong>${statB.stdDev.toFixed(2)}</strong>로, <strong>${lessSpread}</strong> 학생들이 평균 근처에 더 고르게 모여 있고 <strong>${moreSpread}</strong>은 점수 격차가 큽니다.`;
+
+      // 3) 중앙값 및 대표성 비교 문장
+      const line3 = `3️⃣ <strong>중앙값과 대표성:</strong> A반의 중앙값은 <strong>${statA.median.toFixed(1)}점</strong>으로 평균과 비슷하지만, B반의 중앙값은 <strong>${statB.median.toFixed(1)}점</strong>으로 실제 대다수 학생의 위치는 평균과 차이를 보입니다.`;
+
+      // 4) 이상치 영향 설명 문장
+      let line4 = "";
+      if (statB.outliers.length > 0 || statA.outliers.length > 0) {
+        line4 = `4️⃣ <strong>이상치의 영향:</strong> 특히 이상치(A반: ${statA.outliers.length}개, B반: ${statB.outliers.length}개)와 같은 극단적인 점수가 평균을 끌어올리거나 내릴 수 있으므로, 분포를 함께 살펴보아야 합니다.`;
+      } else {
+        line4 = `4️⃣ <strong>분포 요약:</strong> 두 반 모두 사분위범위(IQR)를 크게 벗어나는 이상치는 없으나, 상자 길이(A반 IQR ${statA.iqr.toFixed(1)} vs B반 IQR ${statB.iqr.toFixed(1)})에서 퍼짐 정도의 차이가 드러납니다.`;
+      }
+
+      box.innerHTML = `
+        <p>${line1}</p>
+        <p>${line2}</p>
+        <p>${line3}</p>
+        <p>${line4}</p>
+      `;
+    }
+
+    // ==========================================
+    // 7. 전체 실행 및 초기화 컨트롤러 함수
+    // ==========================================
+    function runAnalysis() {
+      const errorBox = document.getElementById("errorBox");
+      const resultArea = document.getElementById("resultArea");
+
+      try {
+        // 기존 오류 메시지 숨기기
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+
+        // 입력값 파싱
+        const scoresA = parseScores(document.getElementById("inputA").value, "A반");
+        const scoresB = parseScores(document.getElementById("inputB").value, "B반");
+
+        // 통계 계산
+        const statA = analyzeClass(scoresA);
+        const statB = analyzeClass(scoresB);
+
+        // 화면 렌더링
+        renderSummaryTable(statA, statB);
+        renderHistogramSVG(scoresA, scoresB);
+        renderBoxplotSVG(statA, statB);
+        renderInterpretation(statA, statB);
+
+        resultArea.style.display = "block";
+      } catch (err) {
+        // 오류 발생 시 화면 상단에 메시지 표시
+        errorBox.textContent = "⚠️ 입력 오류: " + err.message;
+        errorBox.style.display = "block";
+      }
+    }
+
+    // 기본값으로 복원 후 재분석
+    function resetDefault() {
+      document.getElementById("inputA").value = "60, 50, 40, 50, 70, 30, 50, 50, 60, 40";
+      document.getElementById("inputB").value = "40, 30, 30, 50, 30, 30, 40, 50, 100, 100";
+      runAnalysis();
+    }
+
+    // 페이지 처음 열릴 때 기본 데이터로 자동 분석 실행
+    window.addEventListener("DOMContentLoaded", runAnalysis);
+  </script>
+</body>
+</html>
